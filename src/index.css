@@ -1,0 +1,52 @@
+/* Reset — remove Vite defaults so the three-panel shell can take full viewport */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── Timeline scrub slider ────────────────────────────────────────── */
+
+#motion-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  outline: none;
+  flex: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+#motion-scrubber:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+#motion-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FF6B35;
+  cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 6px rgba(255, 107, 53, 0.4);
+}
+
+#motion-scrubber::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FF6B35;
+  cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 6px rgba(255, 107, 53, 0.4);
+}
