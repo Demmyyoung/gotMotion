@@ -11,6 +11,18 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* ── Canvas workspace ─────────────────────────────────────────────── */
+
+/* Prevent browser auto-scroll on middle-click within the canvas */
+#canvas-panel {
+  overflow: hidden !important;
+}
+
+/* Smooth transform transitions for programmatic zoom (buttons), not for drag */
+#canvas-transform-layer {
+  transition: none;
+}
+
 /* ── Timeline scrub slider ────────────────────────────────────────── */
 
 #motion-scrubber {

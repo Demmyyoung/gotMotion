@@ -34,6 +34,7 @@ import {
   LOOP_PRESETS,
   SHAPE_TYPES,
   VALID_EASES,
+  CAMERA_DEFAULTS,
   createBlankElement,
   createBlankScene,
 } from './schema.js'
@@ -134,6 +135,18 @@ function createBuilder(element, warnings) {
     /** .scale(1.5) or .scale(1.5, 2) */
     scale(x, y) {
       element.properties.scale = y != null ? { x, y } : x
+      return builder
+    },
+
+    /** .spacing(px) — for grid layouts */
+    spacing(value) {
+      element.properties.spacing = value
+      return builder
+    },
+
+    /** .count(n) — for repeating patterns */
+    count(n) {
+      element.properties.count = n
       return builder
     },
 
@@ -351,6 +364,199 @@ export function parse(code) {
     return createBuilder(element, warnings)
   }
 
+  /**
+   * particles("spark") → particles builder
+   * Creates a particle system element — a batch of small shapes
+   * with randomized properties rendered and animated with stagger.
+   */
+  function dslParticles(variant) {
+    const element = createBlankElement(ELEMENT_TYPES.PARTICLES, String(variant ?? 'spark'))
+    // Particle-specific defaults
+    element.properties.count = 20
+    element.properties.colorRange = ['#FFFFFF']
+    element.properties.sizeRange = { min: 3, max: 8 }
+    element.properties.spread = 400
+    scene.elements.push(element)
+
+    const pBuilder = {
+      /** .count(n) — number of particles to generate */
+      count(n) {
+        element.properties.count = n ?? 20
+        return pBuilder
+      },
+
+      /** .colorRange(["#AB3500", "#FF6B35", "#FFB380"]) — palette to pick from */
+      colorRange(colors) {
+        if (!Array.isArray(colors)) {
+          warnings.add('particles().colorRange() expects an array of color strings')
+        }
+        element.properties.colorRange = colors
+        return pBuilder
+      },
+
+      /** .sizeRange(min, max) — random radius range in px */
+      sizeRange(min, max) {
+        element.properties.sizeRange = { min: min ?? 3, max: max ?? 8 }
+        return pBuilder
+      },
+
+      /** .position(x, y) */
+      position(xOrObj, y) {
+        if (typeof xOrObj === 'object' && xOrObj !== null) {
+          element.properties.position = { x: xOrObj.x ?? 0, y: xOrObj.y ?? 0 }
+        } else {
+          element.properties.position = { x: xOrObj ?? 0, y: y ?? 0 }
+        }
+        return pBuilder
+      },
+
+      /** .opacity(value) */
+      opacity(value) {
+        element.properties.opacity = value
+        return pBuilder
+      },
+
+      /** .depth(value) — z-ordering hint (stored as property) */
+      depth(value) {
+        element.properties.depth = value
+        return pBuilder
+      },
+
+      /** .animate(preset, options) — entrance animation for the batch */
+      animate(preset, options = {}) {
+        if (typeof preset !== 'string') {
+          warnings.add(`particles().animate() expects a preset name string`)
+        }
+        element.animations.push({
+          preset,
+          delay: options.delay ?? 0,
+          duration: options.duration ?? undefined,
+          ease: options.ease ?? undefined,
+          spread: options.spread ?? undefined,
+          stagger: options.stagger ?? undefined,
+          ...options,
+        })
+        return pBuilder
+      },
+
+      /** .loop(preset, options) — repeating animation for each particle */
+      loop(preset, options = {}) {
+        if (typeof preset !== 'string') {
+          warnings.add(`particles().loop() expects a preset name string`)
+        }
+        element.animations.push({
+          preset,
+          loop: true,
+          delay: options.delay ?? 0,
+          duration: options.duration ?? undefined,
+          ease: options.ease ?? undefined,
+          amplitude: options.amplitude ?? undefined,
+          stagger: options.stagger ?? undefined,
+          ...options,
+        })
+        return pBuilder
+      },
+    }
+
+    return pBuilder
+  }
+
+  /**
+   * camera() → camera builder
+   * Returns a chainable builder to set initial camera properties
+   * (e.g. .position, .zoom) or animate them over time.
+   */
+  function dslCamera() {
+    const cam = scene.camera
+
+    const camBuilder = {
+      /** .pan(x, y) — initial translation of the viewport */
+      pan(x, y) {
+        cam.properties.pan = { x: x ?? 0, y: y ?? 0 }
+        return camBuilder
+      },
+
+      /** .position(x, y) — alias for .pan() (matches element API) */
+      position(xOrObj, y) {
+        if (typeof xOrObj === 'object' && xOrObj !== null) {
+          cam.properties.pan = { x: xOrObj.x ?? 0, y: xOrObj.y ?? 0 }
+        } else {
+          cam.properties.pan = { x: xOrObj ?? 0, y: y ?? 0 }
+        }
+        return camBuilder
+      },
+
+      /** .zoom(scale) — initial scale of the scene (1 = 100%) */
+      zoom(scale) {
+        if (typeof scale !== 'number' || scale <= 0) {
+          warnings.add('camera().zoom() expects a positive number')
+        }
+        cam.properties.zoom = scale ?? 1
+        return camBuilder
+      },
+
+      /** .perspective(px) — CSS perspective distance for 3D effect */
+      perspective(px) {
+        if (typeof px !== 'number' || px < 0) {
+          warnings.add('camera().perspective() expects a non-negative number (px)')
+        }
+        cam.properties.perspective = px ?? 0
+        return camBuilder
+      },
+
+      /** .rotateX(degrees) — initial tilt forward/back (3D) */
+      rotateX(deg) {
+        cam.properties.rotateX = deg ?? 0
+        return camBuilder
+      },
+
+      /** .rotateY(degrees) — initial tilt left/right (3D) */
+      rotateY(deg) {
+        cam.properties.rotateY = deg ?? 0
+        return camBuilder
+      },
+
+      /** .rotate(x, y) — shorthand for rotateX + rotateY */
+      rotate(x, y) {
+        cam.properties.rotateX = x ?? 0
+        cam.properties.rotateY = y ?? 0
+        return camBuilder
+      },
+
+      /** .animate(preset, options) — schedule a camera tween */
+      animate(preset, options = {}) {
+        // Fallback for the old API: camera().animate({ delay, duration, ease })
+        if (typeof preset === 'object' && preset !== null) {
+          warnings.add(
+            'camera().animate() now requires a preset (e.g. "pan", "zoom"). ' + 
+            'The old syntax has been deprecated.'
+          )
+          return camBuilder
+        }
+
+        if (typeof preset !== 'string') {
+          warnings.add(`camera().animate() expects a preset name string, got ${typeof preset}`)
+          return camBuilder
+        }
+
+        if (options.ease && !VALID_EASES.includes(options.ease)) {
+          warnings.add(
+            `Unknown ease "${options.ease}" in camera().animate(). ` +
+            `It may still work if GSAP recognises it.`
+          )
+        }
+
+        cam.animations.push({
+          preset,
+          ...options
+        })
+        return camBuilder
+      },
+    }
+
+    return camBuilder
+  }
+
   // ── Sandbox execution ──────────────────────────────────────
   //
   // `new Function(param1, param2, ..., body)` creates a function
@@ -367,7 +573,7 @@ export function parse(code) {
   try {
     const sandboxedFn = new Function(
       // Named params — these are the DSL functions the user code can call
-      'scene', 'text', 'shape', 'image', 'group',
+      'scene', 'text', 'shape', 'image', 'group', 'camera', 'particles',
       // The body — shadow dangerous globals with var declarations
       // (we can't use 'import' as a param name — it's a reserved keyword)
       // then run the user's DSL code in strict mode.
@@ -388,7 +594,7 @@ export function parse(code) {
 
     sandboxedFn(
       // Inject DSL functions
-      dslScene, dslText, dslShape, dslImage, dslGroup,
+      dslScene, dslText, dslShape, dslImage, dslGroup, dslCamera, dslParticles,
     )
 
     output.result = scene
@@ -403,7 +609,7 @@ export function parse(code) {
       // in the sandbox (e.g. `alert("hi")`)
       output.errors.push(
         `"${err.message}" — only scene(), text(), shape(), image(), ` +
-        `and group() are available in the editor.`
+        `group(), camera(), and particles() are available in the editor.`
       )
     } else if (err instanceof TypeError) {
       output.errors.push(`Type error: ${err.message}`)

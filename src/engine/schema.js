@@ -40,6 +40,18 @@ export const ELEMENT_TYPES = {
   SHAPE: 'shape',
   IMAGE: 'image',
   GROUP: 'group',
+  CAMERA: 'camera',
+  PARTICLES: 'particles',
+}
+
+// ─── Camera defaults ─────────────────────────────────────────────────
+
+export const CAMERA_DEFAULTS = {
+  pan: { x: 0, y: 0 },
+  zoom: 1,
+  perspective: 0,       // 0 = no 3D perspective; positive values like 600–1200 are typical
+  rotateX: 0,           // degrees — tilt forward/back
+  rotateY: 0,           // degrees — tilt left/right
 }
 
 // ─── Built-in animation presets ──────────────────────────────────────
@@ -61,6 +73,7 @@ export const ANIMATION_PRESETS = [
   'rotateIn',
   'bounceIn',
   'typewriter',
+  'scatterIn',
 ]
 
 // ─── Built-in loop presets ───────────────────────────────────────────
@@ -73,6 +86,10 @@ export const LOOP_PRESETS = [
   'float',
   'shake',
   'blink',
+  'orbit',
+  'rotate',
+  'drift',
+  'morph',
 ]
 
 // ─── Built-in shape types ────────────────────────────────────────────
@@ -85,6 +102,8 @@ export const SHAPE_TYPES = [
   'star',
   'line',
   'ring',
+  'blob',
+  'grid',
 ]
 
 // ─── GSAP easing strings the DSL accepts ─────────────────────────────
@@ -126,5 +145,15 @@ export function createBlankScene() {
   return {
     scene: { ...SCENE_DEFAULTS },
     elements: [],
+    camera: {
+      properties: {
+        pan: { ...CAMERA_DEFAULTS.pan },
+        zoom: CAMERA_DEFAULTS.zoom,
+        perspective: CAMERA_DEFAULTS.perspective,
+        rotateX: CAMERA_DEFAULTS.rotateX,
+        rotateY: CAMERA_DEFAULTS.rotateY,
+      },
+      animations: [],
+    },
   }
 }

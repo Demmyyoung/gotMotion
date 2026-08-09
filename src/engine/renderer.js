@@ -144,6 +144,36 @@ function setupShapeElement(node, element) {
       node.style.backgroundColor = fill ?? '#FFFFFF'
       break
 
+    case 'blob': {
+      // Organic rounded polygon using an inline SVG
+      const svg = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">
+        <path fill="${fill ?? '#FFFFFF'}" d="M47.7,-59.3C60,-49.9,67.1,-33.2,71,-16.1C74.9,0.9,75.6,18.4,68.7,32.7C61.8,47,47.4,58.2,31.7,64.2C16,70.3,-1,71.2,-16.6,67.7C-32.2,64.2,-46.5,56.3,-58.5,44.2C-70.5,32.1,-80.3,16,-82,-1.1C-83.8,-18.2,-77.5,-36.5,-65.4,-46.6C-53.3,-56.8,-35.3,-59,-19,-58.7C-2.7,-58.5,12.1,-55.8,25.8,-57.4C39.4,-59.1,52.2,-65.3,47.7,-59.3Z" transform="translate(100 100)" />
+      </svg>`
+      node.innerHTML = svg
+      node.style.backgroundColor = 'transparent'
+      break
+    }
+
+    case 'grid': {
+      const spacing = element.properties.spacing ?? 40
+      const count = element.properties.count
+      
+      // Compute size based on count if provided, otherwise fallback to explicit size or defaults
+      const gridW = count ? count * spacing : w
+      const gridH = count ? count * spacing : h
+      
+      node.style.width = `${gridW}px`
+      node.style.height = `${gridH}px`
+      
+      const gridColor = fill ?? '#FFFFFF'
+      
+      // Repeating dot pattern
+      node.style.backgroundImage = `radial-gradient(${gridColor} 2px, transparent 2px)`
+      node.style.backgroundSize = `${spacing}px ${spacing}px`
+      node.style.backgroundColor = 'transparent'
+      break
+    }
+
     default:
       node.style.backgroundColor = fill ?? '#FFFFFF'
   }
@@ -354,13 +384,14 @@ function addTypewriterTween(tl, domNode, anim, preset) {
  *  ░ = waiting (in "from" state)  █ = entrance  ~ = loop
  */
 export function buildTimeline(sceneData, containerEl) {
+
   // ── Guard against bad input ──
   if (!sceneData || !containerEl) {
     console.warn('buildTimeline: missing sceneData or containerEl')
     return null
   }
 
-  const { scene: sceneConfig, elements } = sceneData
+  const { scene: sceneConfig, elements, camera } = sceneData
 
   // ── Handle empty scenes — return a stub controller ──
   // This avoids null-checks in all callers.
@@ -387,29 +418,218 @@ export function buildTimeline(sceneData, containerEl) {
   containerEl.style.backgroundColor = sceneConfig?.background ?? '#FFFFFF'
   containerEl.style.overflow = 'hidden'
 
-  const containerWidth = containerEl.clientWidth || sceneConfig?.width || 800
-  const containerHeight = containerEl.clientHeight || sceneConfig?.height || 600
+  // Use the scene's authored dimensions for all layout calculations.
+  // This guarantees consistent element positioning regardless of
+  // the container's actual rendered size in the viewport.
+  const containerWidth = sceneConfig?.width || 800
+  const containerHeight = sceneConfig?.height || 600
 
   // ── Create the master GSAP timeline (starts paused) ──
   const tl = gsap.timeline({ paused: true })
   const domNodes = []
   let globalEntranceEndTime = 0   // tracks the latest entrance end across all elements
 
+  // ── Create camera rig wrapper ──
+  // All scene elements go inside this rig so camera pan/zoom/rotate
+  // applies to the entire scene without affecting individual transforms.
+  const cameraRig = document.createElement('div')
+  cameraRig.id = 'camera-rig'
+  cameraRig.style.position = 'absolute'
+  cameraRig.style.top = '0'
+  cameraRig.style.left = '0'
+  cameraRig.style.width = '100%'
+  cameraRig.style.height = '100%'
+  cameraRig.style.willChange = 'transform'
+  cameraRig.style.transformOrigin = 'center center'
+  containerEl.appendChild(cameraRig)
+
+  // ── Apply Camera Initial State ──
+  if (camera && camera.properties) {
+    const p = camera.properties
+    // If perspective is used, apply it to the container for 3D depth
+    if (p.perspective > 0) {
+      containerEl.style.perspective = `${p.perspective}px`
+      containerEl.style.perspectiveOrigin = 'center center'
+      cameraRig.style.transformStyle = 'preserve-3d'
+    }
+
+    // Set initial transform state
+    gsap.set(cameraRig, { 
+      x: p.pan.x, 
+      y: p.pan.y, 
+      scale: p.zoom, 
+      rotateX: p.rotateX, 
+      rotateY: p.rotateY 
+    })
+  }
+
   // ── Calculate auto-layout positions ──
   const defaultPositions = calculateLayout(elements, containerWidth, containerHeight)
 
   // ── Build each element ──
   elements.forEach((el, i) => {
+
+    // ═══ PARTICLES — special batch rendering ═══
+    if (el.type === 'particles') {
+      const count = el.properties.count ?? 20
+      const colors = el.properties.colorRange ?? ['#FFFFFF']
+      const sizeRange = el.properties.sizeRange ?? { min: 3, max: 8 }
+      // Resolve base position — explicit .position() is center-relative,
+      // auto-layout positions are already absolute
+      let basePos
+      if (el.properties.position) {
+        basePos = {
+          x: containerWidth / 2 + el.properties.position.x,
+          y: containerHeight / 2 + el.properties.position.y,
+        }
+      } else {
+        basePos = defaultPositions[i] ?? { x: containerWidth / 2, y: containerHeight / 2 }
+      }
+      const baseOpacity = el.properties.opacity ?? 1
+      const spread = el.properties.spread ?? 400
+
+      // Generate individual particle DOM nodes
+      const particleNodes = []
+      for (let p = 0; p < count; p++) {
+        const pNode = document.createElement('div')
+        pNode.className = 'motion-el motion-particle'
+        pNode.dataset.motionIndex = i
+        pNode.dataset.particleIndex = p
+        pNode.style.position = 'absolute'
+        pNode.style.willChange = 'transform, opacity'
+        pNode.style.pointerEvents = 'none'
+        pNode.style.transformOrigin = 'center center'
+
+        // Randomize size within range
+        const size = sizeRange.min + Math.random() * (sizeRange.max - sizeRange.min)
+        pNode.style.width = `${size}px`
+        pNode.style.height = `${size}px`
+        pNode.style.borderRadius = '50%'
+
+        // Random color from palette
+        const color = colors[Math.floor(Math.random() * colors.length)]
+        pNode.style.backgroundColor = color
+
+        // Random resting position scattered around base
+        const restX = basePos.x + (Math.random() - 0.5) * spread
+        const restY = basePos.y + (Math.random() - 0.5) * spread
+        pNode.style.left = `${restX}px`
+        pNode.style.top = `${restY}px`
+
+        gsap.set(pNode, { xPercent: -50, yPercent: -50, opacity: baseOpacity })
+
+        cameraRig.appendChild(pNode)
+        domNodes.push(pNode)
+        particleNodes.push(pNode)
+      }
+
+      // Process animations for the particle batch
+      let entranceEndTime = 0
+      const animations = el.animations || []
+
+      animations.forEach(anim => {
+        if (anim.loop) {
+          // ── LOOP for particles — apply to each with stagger ──
+          const loopPreset = LOOP_PRESETS_MAP[anim.preset]
+          if (!loopPreset) {
+            console.warn(`Unknown loop preset: "${anim.preset}"`)
+            return
+          }
+
+          const vars = typeof loopPreset.vars === 'function'
+            ? loopPreset.vars(anim)
+            : { ...loopPreset.vars }
+
+          tl.to(particleNodes, {
+            ...vars,
+            duration: anim.duration ?? loopPreset.defaults.duration,
+            ease: anim.ease ?? loopPreset.defaults.ease,
+            yoyo: loopPreset.defaults.yoyo !== false,
+            repeat: -1,
+            stagger: {
+              each: anim.stagger ?? 0.08,
+              from: 'random',
+            },
+            repeatRefresh: loopPreset.defaults.repeatRefresh ?? false,
+          }, entranceEndTime)
+
+        } else if (anim.preset === 'scatterIn') {
+          // ── ScatterIn — particles fly in from random far positions ──
+          const scatterSpread = anim.spread ?? spread ?? 600
+          const delay = anim.delay ?? 0
+          const duration = anim.duration ?? 1.5
+          const staggerVal = anim.stagger ?? 0.04
+
+          tl.from(particleNodes, {
+            x: () => (Math.random() - 0.5) * scatterSpread * 2,
+            y: () => (Math.random() - 0.5) * scatterSpread * 2,
+            scale: 0,
+            opacity: 0,
+            duration,
+            ease: anim.ease ?? 'power3.out',
+            stagger: {
+              each: staggerVal,
+              from: 'random',
+            },
+            immediateRender: true,
+          }, delay)
+
+          entranceEndTime = Math.max(entranceEndTime, delay + duration + staggerVal * count)
+
+        } else {
+          // ── Other entrance presets applied with stagger ──
+          const preset = ENTRANCE_PRESETS[anim.preset]
+          if (!preset) {
+            console.warn(`Unknown entrance preset: "${anim.preset}"`)
+            return
+          }
+          const delay = anim.delay ?? 0
+          const duration = anim.duration ?? preset.defaults.duration
+          const ease = anim.ease ?? preset.defaults.ease
+          const staggerVal = anim.stagger ?? 0.04
+
+          if (preset.method === 'from') {
+            tl.from(particleNodes, {
+              ...preset.vars,
+              duration,
+              ease,
+              stagger: { each: staggerVal, from: 'random' },
+              immediateRender: true,
+            }, delay)
+          } else if (preset.method === 'to') {
+            tl.to(particleNodes, {
+              ...preset.vars,
+              duration,
+              ease,
+              stagger: { each: staggerVal, from: 'random' },
+            }, delay)
+          }
+          entranceEndTime = Math.max(entranceEndTime, delay + duration + staggerVal * count)
+        }
+      })
+
+      globalEntranceEndTime = Math.max(globalEntranceEndTime, entranceEndTime)
+      return // skip the regular element logic below
+    }
+
+    // ═══ REGULAR ELEMENTS (text, shape, image, group) ═══
     // 1. Create the DOM element
     const domNode = createDOMElement(el, i)
-    containerEl.appendChild(domNode)
+    cameraRig.appendChild(domNode)
     domNodes.push(domNode)
 
     // 2. Position it
-    //    Use explicit position if set, otherwise use auto-layout.
-    //    We use GSAP's xPercent/yPercent for centering so it doesn't
-    //    conflict with x/y animation transforms.
-    const pos = el.properties.position ?? defaultPositions[i]
+    //    Explicit .position(x, y) is center-relative: (0,0) = center of artboard.
+    //    Auto-layout positions from calculateLayout are already absolute.
+    let pos
+    if (el.properties.position) {
+      pos = {
+        x: containerWidth / 2 + el.properties.position.x,
+        y: containerHeight / 2 + el.properties.position.y,
+      }
+    } else {
+      pos = defaultPositions[i]
+    }
     domNode.style.left = `${pos.x}px`
     domNode.style.top = `${pos.y}px`
     gsap.set(domNode, { xPercent: -50, yPercent: -50 })
@@ -438,19 +658,29 @@ export function buildTimeline(sceneData, containerEl) {
     animations.forEach(anim => {
       if (anim.loop) {
         // ── LOOP animation ──
-        // Placed at the time the entrance finishes, repeats forever.
         const loopPreset = LOOP_PRESETS_MAP[anim.preset]
         if (!loopPreset) {
           console.warn(`Unknown loop preset: "${anim.preset}"`)
           return
         }
 
-        tl.to(domNode, {
-          ...loopPreset.vars,
+        const vars = typeof loopPreset.vars === 'function' 
+          ? loopPreset.vars(anim) 
+          : { ...loopPreset.vars }
+
+        let targetNode = domNode
+        if (anim.preset === 'morph' && el.value === 'blob') {
+          const pathNode = domNode.querySelector('path')
+          if (pathNode) targetNode = pathNode
+        }
+
+        tl.to(targetNode, {
+          ...vars,
           duration: anim.duration ?? loopPreset.defaults.duration,
           ease: anim.ease ?? loopPreset.defaults.ease,
           yoyo: loopPreset.defaults.yoyo !== false,
           repeat: -1,
+          repeatRefresh: loopPreset.defaults.repeatRefresh ?? false,
         }, entranceEndTime)
 
       } else {
@@ -466,17 +696,11 @@ export function buildTimeline(sceneData, containerEl) {
         const ease = anim.ease ?? preset.defaults.ease
 
         if (preset.method === 'special') {
-          // ── Typewriter ──
           if (anim.preset === 'typewriter') {
             const endTime = addTypewriterTween(tl, domNode, anim, preset)
             entranceEndTime = Math.max(entranceEndTime, endTime)
           }
         } else if (preset.method === 'from') {
-          // ── From tween ──
-          // immediateRender: true makes the element start in the "from"
-          // state right away (hidden/displaced), even though the tween
-          // doesn't play until `delay` on the timeline. Without it,
-          // elements would flash their final state then jump to hidden.
           tl.from(domNode, {
             ...preset.vars,
             duration,
@@ -484,7 +708,6 @@ export function buildTimeline(sceneData, containerEl) {
             immediateRender: true,
           }, delay)
         } else {
-          // ── To tween ──
           tl.to(domNode, {
             ...preset.vars,
             duration,
@@ -499,6 +722,35 @@ export function buildTimeline(sceneData, containerEl) {
     // Update global entrance end time
     globalEntranceEndTime = Math.max(globalEntranceEndTime, entranceEndTime)
   })
+
+  // ── Camera animations ──────────────────────────────────────────
+  if (camera && camera.animations && camera.animations.length > 0) {
+    camera.animations.forEach((anim) => {
+      const tweenVars = {
+        duration: anim.duration ?? 1,
+        ease: anim.ease ?? 'power2.inOut',
+      }
+
+      if (anim.preset === "pan") {
+        if (anim.to) {
+          tweenVars.x = anim.to.x ?? 0
+          tweenVars.y = anim.to.y ?? 0
+        }
+      } else if (anim.preset === "zoom") {
+        if (anim.to !== undefined) tweenVars.scale = anim.to
+      } else if (anim.preset === "rotate") {
+        if (anim.to) {
+          if (anim.to.x !== undefined) tweenVars.rotateX = anim.to.x
+          if (anim.to.y !== undefined) tweenVars.rotateY = anim.to.y
+        }
+      }
+      
+      tl.to(cameraRig, tweenVars, anim.delay ?? 0)
+
+      const kfEnd = (anim.delay ?? 0) + (anim.duration ?? 1)
+      globalEntranceEndTime = Math.max(globalEntranceEndTime, kfEnd)
+    })
+  }
 
   // ── Build and return the controller ──
   const controller = {

@@ -41,6 +41,18 @@ function App() {
     }
   }, [])
 
+  // When the user picks a new aspect ratio from the canvas controls,
+  // update the scene's width/height so the artboard resizes.
+  const handleAspectChange = useCallback(({ width, height }) => {
+    setSceneData((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        scene: { ...prev.scene, width, height },
+      }
+    })
+  }, [])
+
   const handleTopExport = useCallback(async () => {
     const ctrl = window.__motionController
     const stage = document.getElementById('motion-stage')
@@ -147,7 +159,7 @@ function App() {
           id="center-panel-wrapper"
           style={{ flex: 1, height: '100%', position: 'relative', overflow: 'hidden' }}
         >
-          <CanvasPanel sceneData={sceneData} theme={theme} />
+          <CanvasPanel sceneData={sceneData} onAspectChange={handleAspectChange} theme={theme} />
         </div>
 
         {/* Right Panel: Inspector & Layers */}

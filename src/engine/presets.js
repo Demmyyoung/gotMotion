@@ -112,6 +112,12 @@ export const ENTRANCE_PRESETS = {
     method: 'special',
     defaults: { duration: 1.2, ease: 'none' },
   },
+
+  // ── Scatter In (special case — handled separately in renderer for particles) ──
+  scatterIn: {
+    method: 'special',
+    defaults: { duration: 1.5, ease: 'power3.out' },
+  },
 }
 
 // ─── Loop Animation Presets ──────────────────────────────────────────
@@ -152,5 +158,32 @@ export const LOOP_PRESETS_MAP = {
   blink: {
     vars: { opacity: 0 },
     defaults: { duration: 0.8, ease: 'steps(1)', yoyo: true },
+  },
+  orbit: {
+    vars: (anim) => ({
+      rotation: (anim.direction === 'ccw' ? -360 : 360),
+      transformOrigin: `50% calc(50% + ${anim.radius ?? 50}px)`,
+    }),
+    defaults: { duration: 4, ease: 'none', yoyo: false },
+  },
+  rotate: {
+    vars: (anim) => ({
+      rotation: (anim.direction === 'ccw' ? -360 : 360),
+    }),
+    defaults: { duration: 2, ease: 'none', yoyo: false },
+  },
+  drift: {
+    vars: (anim) => ({
+      x: () => (Math.random() - 0.5) * (anim.amplitude ?? 20),
+      y: () => (Math.random() - 0.5) * (anim.amplitude ?? 20),
+      rotation: () => (Math.random() - 0.5) * 10,
+    }),
+    defaults: { duration: 3, ease: 'sine.inOut', yoyo: true, repeatRefresh: true },
+  },
+  morph: {
+    vars: {
+      attr: { d: "M43.7,-58.3C57,-50.9,65.1,-35.2,69,-18.1C72.9,-1.1,72.6,17.4,64.7,31.7C56.8,46,41.4,56.2,25.7,63.2C10,70.3,-6,74.2,-20.6,69.7C-35.2,65.2,-48.5,52.3,-58.5,39.2C-68.5,26.1,-75.3,12,-76,-2.1C-76.8,-16.2,-71.5,-31.5,-61.4,-42.6C-51.3,-53.8,-36.3,-60,-21,-59.7C-5.7,-59.5,9.1,-52.8,22.8,-54.4C36.4,-56.1,49.2,-61.3,43.7,-58.3Z" }
+    },
+    defaults: { duration: 4, ease: 'sine.inOut', yoyo: true },
   },
 }
