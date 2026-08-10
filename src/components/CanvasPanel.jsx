@@ -49,6 +49,7 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
   // Refs for animation loop
   const isPlayingRef = useRef(false)
   const currentTimeRef = useRef(0)
+  const durationRef = useRef(3)
 
   // Panning state refs
   const isPanningRef = useRef(false)
@@ -65,6 +66,7 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
     controllerRef.current?.entranceDuration ||
     sceneData?.scene?.duration ||
     3
+  durationRef.current = duration
   const background = sceneData?.scene?.background || '#16213E'
 
   useEffect(() => {
@@ -143,7 +145,15 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
       }
 
       if (controllerRef.current && isPlayingRef.current) {
-        const t = controllerRef.current.currentTime
+        let t = controllerRef.current.currentTime
+        if (t >= durationRef.current) {
+          if (controllerRef.current.timeline) {
+            controllerRef.current.timeline.restart()
+          } else {
+            controllerRef.current.seek(0)
+          }
+          t = 0
+        }
         currentTimeRef.current = t
         setCurrentTime(t)
       }
@@ -478,12 +488,12 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
           alignItems: 'center',
           gap: 2,
           padding: '4px',
-          background: 'rgba(15, 23, 42, 0.85)',
+          background: 'rgba(46, 42, 39, 0.85)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
-          borderRadius: '10px',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.35)',
+          borderRadius: '12px',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: '0px 10px 30px rgba(46, 42, 39, 0.15)',
           zIndex: 110,
           userSelect: 'none',
         }}
@@ -513,13 +523,13 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
                 position: 'absolute',
                 left: 36,
                 bottom: 0,
-                background: 'rgba(15, 23, 42, 0.95)',
+                background: 'rgba(46, 42, 39, 0.95)',
                 backdropFilter: 'blur(16px)',
-                border: '1px solid rgba(255,255,255,0.12)',
-                borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '12px',
                 padding: '4px',
                 minWidth: 180,
-                boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                boxShadow: '0px 10px 30px rgba(46, 42, 39, 0.15)',
                 zIndex: 120,
               }}
             >
@@ -674,9 +684,9 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
           alignItems: 'center',
           gap: 6,
           padding: '4px 10px',
-          background: 'rgba(15, 23, 42, 0.75)',
+          background: 'rgba(46, 42, 39, 0.75)',
           backdropFilter: 'blur(8px)',
-          borderRadius: '6px',
+          borderRadius: '12px',
           border: '1px solid rgba(255,255,255,0.08)',
           zIndex: 110,
           userSelect: 'none',
@@ -705,12 +715,12 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
           width: '90%',
           maxWidth: 640,
           padding: '8px 16px',
-          background: 'rgba(15, 23, 42, 0.88)',
+          background: 'rgba(46, 42, 39, 0.88)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           borderRadius: '9999px',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: '0px 10px 30px rgba(46, 42, 39, 0.15)',
           display: 'flex',
           alignItems: 'center',
           gap: 12,
@@ -733,7 +743,7 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
           title={isPlaying ? 'Pause' : 'Play'}
           style={{
             background: 'transparent',
-            color: '#fe6a34',
+            color: '#ab3500',
             border: 'none',
             borderRadius: '50%',
             width: 32,

@@ -6,7 +6,7 @@ import InspectorPanel from './components/InspectorPanel'
 import TimelinePanel from './components/TimelinePanel'
 import { ResizeHandleHorizontal, ResizeHandleVertical } from './components/ResizeHandle'
 import { exportVideo } from './engine/exporter'
-import { LIGHT_THEME, DARK_THEME } from './theme/theme'
+import { LIGHT_THEME } from './theme/theme'
 
 /**
  * App — Modular, Resizable, Collapsible & Theme-aware Workspace
@@ -28,12 +28,8 @@ function App() {
   const [rightWidth, setRightWidth] = useState(320)
   const [timelineHeight, setTimelineHeight] = useState(210)
 
-  // Current active theme tokens
-  const theme = isDarkMode ? DARK_THEME : LIGHT_THEME
-
-  const toggleDarkMode = useCallback(() => {
-    setIsDarkMode((prev) => !prev)
-  }, [])
+  // Current active theme tokens (Tactile Modernism is Light by default)
+  const theme = LIGHT_THEME
 
   const handleParseResult = useCallback((result) => {
     if (result) {
@@ -112,8 +108,6 @@ function App() {
         onExport={handleTopExport}
         isExporting={isExporting}
         exportProgress={exportProgress}
-        isDarkMode={isDarkMode}
-        onToggleDarkMode={toggleDarkMode}
         showLeftPanel={showLeftPanel}
         onToggleLeftPanel={() => setShowLeftPanel((prev) => !prev)}
         showRightPanel={showRightPanel}
@@ -135,6 +129,7 @@ function App() {
           overflow: 'hidden',
           backgroundColor: theme.bgApp,
           position: 'relative',
+          padding: '12px 12px 0 12px', // 12px all around except bottom where timeline will handle it
         }}
       >
         {/* Left Panel: Monaco Code Editor */}
@@ -146,6 +141,10 @@ function App() {
                 width: `${leftWidth}px`,
                 height: '100%',
                 flexShrink: 0,
+                borderRadius: '12px',
+                border: `1px solid ${theme.border}`,
+                overflow: 'hidden',
+                backgroundColor: theme.bgPanel,
               }}
             >
               <EditorPanel onParseResult={handleParseResult} theme={theme} />
@@ -157,7 +156,15 @@ function App() {
         {/* Center Panel: Animated Canvas & Controls (Flex 1) */}
         <div
           id="center-panel-wrapper"
-          style={{ flex: 1, height: '100%', position: 'relative', overflow: 'hidden' }}
+          style={{ 
+            flex: 1, 
+            height: '100%', 
+            position: 'relative', 
+            overflow: 'hidden',
+            borderRadius: '12px',
+            border: `1px solid ${theme.border}`,
+            backgroundColor: theme.bgPanel,
+          }}
         >
           <CanvasPanel sceneData={sceneData} onAspectChange={handleAspectChange} theme={theme} />
         </div>
@@ -172,6 +179,10 @@ function App() {
                 width: `${rightWidth}px`,
                 height: '100%',
                 flexShrink: 0,
+                borderRadius: '12px',
+                border: `1px solid ${theme.border}`,
+                overflow: 'hidden',
+                backgroundColor: theme.bgPanel,
               }}
             >
               <InspectorPanel sceneData={sceneData} theme={theme} />
@@ -182,12 +193,19 @@ function App() {
 
       {/* Bottom Timeline (Resizable & Collapsible) */}
       {showBottomTimeline && (
-        <>
+        <div style={{ padding: '0 12px 12px 12px', backgroundColor: theme.bgApp }}>
           <ResizeHandleVertical onDrag={handleTimelineDrag} theme={theme} />
-          <div style={{ height: `${timelineHeight}px`, flexShrink: 0 }}>
+          <div style={{ 
+            height: `${timelineHeight}px`, 
+            flexShrink: 0,
+            borderRadius: '12px',
+            border: `1px solid ${theme.border}`,
+            overflow: 'hidden',
+            backgroundColor: theme.bgPanel,
+          }}>
             <TimelinePanel sceneData={sceneData} theme={theme} />
           </div>
-        </>
+        </div>
       )}
     </div>
   )

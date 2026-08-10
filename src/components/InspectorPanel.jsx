@@ -226,9 +226,10 @@ function InspectorPanel({ sceneData, theme = LIGHT_THEME }) {
                 <div
                   style={{
                     backgroundColor: theme.bgSurface,
-                    borderRadius: '8px',
+                    borderRadius: '12px',
                     padding: '8px 10px',
                     border: `1px solid ${theme.border}`,
+                    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)',
                   }}
                 >
                   <span style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: '11px', color: theme.textSecondary, display: 'block', marginBottom: '2px' }}>
@@ -257,9 +258,10 @@ function InspectorPanel({ sceneData, theme = LIGHT_THEME }) {
                 <div
                   style={{
                     backgroundColor: theme.bgSurface,
-                    borderRadius: '8px',
+                    borderRadius: '12px',
                     padding: '8px 10px',
                     border: `1px solid ${theme.border}`,
+                    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)',
                   }}
                 >
                   <span style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: '11px', color: theme.textSecondary, display: 'block', marginBottom: '2px' }}>
@@ -305,9 +307,10 @@ function InspectorPanel({ sceneData, theme = LIGHT_THEME }) {
               <div
                 style={{
                   backgroundColor: theme.bgSurface,
-                  borderRadius: '8px',
+                  borderRadius: '12px',
                   padding: '12px',
                   border: `1px solid ${theme.border}`,
+                  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
@@ -361,9 +364,10 @@ function InspectorPanel({ sceneData, theme = LIGHT_THEME }) {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     backgroundColor: theme.bgSurface,
-                    borderRadius: '8px',
+                    borderRadius: '12px',
                     padding: '8px 12px',
                     border: `1px solid ${theme.border}`,
+                    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)',
                   }}
                 >
                   <span style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: '13px', color: theme.textPrimary }}>
@@ -396,9 +400,10 @@ function InspectorPanel({ sceneData, theme = LIGHT_THEME }) {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     backgroundColor: theme.bgSurface,
-                    borderRadius: '8px',
+                    borderRadius: '12px',
                     padding: '8px 12px',
                     border: `1px solid ${theme.border}`,
+                    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)',
                   }}
                 >
                   <span style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: '13px', color: theme.textPrimary }}>
@@ -456,9 +461,10 @@ function InspectorPanel({ sceneData, theme = LIGHT_THEME }) {
                 key={track.id}
                 style={{
                   backgroundColor: theme.bgSurface,
-                  borderRadius: '8px',
+                  borderRadius: '12px',
                   padding: '10px',
                   border: `1px solid ${theme.border}`,
+                  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '6px',

@@ -246,72 +246,6 @@ function applyEffects(node, effects) {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════════
-// AUTO-LAYOUT
-// ═══════════════════════════════════════════════════════════════════════
-
-/**
- * Estimates an element's rendered height (without needing it in the DOM).
- * Used for vertical-stack layout calculation.
- */
-function estimateElementHeight(element) {
-  if (element.type === 'text') {
-    // Font size × line-height (1.2) gives approximate rendered height
-    return (element.properties.font?.size ?? 16) * 1.2
-  }
-  if (element.type === 'shape') {
-    const s = element.properties.size
-    if (element.value === 'circle' || element.value === 'ring') {
-      return s?.width ?? 100
-    }
-    if (element.value === 'line') {
-      return element.properties.stroke?.width ?? 2
-    }
-    return s?.height ?? s?.width ?? 100
-  }
-  if (element.type === 'image') {
-    return element.properties.size?.height ?? 200
-  }
-  return 50
-}
-
-/**
- * Calculates default center-positions for elements that don't have
- * explicit .position() set. Stacks them vertically in the container.
- *
- *   ┌────────────────────────┐
- *   │                        │
- *   │      [ Element 1 ]     │  ← centered horizontally
- *   │         30px gap       │
- *   │      [ Element 2 ]     │
- *   │         30px gap       │
- *   │      [ Element 3 ]     │
- *   │                        │
- *   └────────────────────────┘
- */
-function calculateLayout(elements, containerWidth, containerHeight) {
-  const spacing = 30   // px between elements
-
-  // Estimate heights
-  const heights = elements.map(estimateElementHeight)
-  const totalHeight = heights.reduce((sum, h) => sum + h, 0) +
-                      spacing * Math.max(0, elements.length - 1)
-
-  // Start Y so the block is vertically centered
-  let currentY = (containerHeight - totalHeight) / 2
-
-  return elements.map((el, i) => {
-    // Position is the CENTER of the element (we'll use xPercent/yPercent
-    // in GSAP to offset so the center aligns with this point)
-    const pos = {
-      x: containerWidth / 2,
-      y: currentY + heights[i] / 2,
-    }
-    currentY += heights[i] + spacing
-    return pos
-  })
-}
-
 
 // ═══════════════════════════════════════════════════════════════════════
 // TYPEWRITER SPECIAL HANDLER
@@ -444,27 +378,25 @@ export function buildTimeline(sceneData, containerEl) {
   containerEl.appendChild(cameraRig)
 
   // ── Apply Camera Initial State ──
-  if (camera && camera.properties) {
-    const p = camera.properties
-    // If perspective is used, apply it to the container for 3D depth
-    if (p.perspective > 0) {
-      containerEl.style.perspective = `${p.perspective}px`
-      containerEl.style.perspectiveOrigin = 'center center'
-      cameraRig.style.transformStyle = 'preserve-3d'
-    }
-
-    // Set initial transform state
-    gsap.set(cameraRig, { 
-      x: p.pan.x, 
-      y: p.pan.y, 
-      scale: p.zoom, 
-      rotateX: p.rotateX, 
-      rotateY: p.rotateY 
-    })
+  const p = camera?.properties || {}
+  
+  // If perspective is used, apply it to the container for 3D depth
+  if (p.perspective > 0) {
+    containerEl.style.perspective = `${p.perspective}px`
+    containerEl.style.perspectiveOrigin = 'center center'
+    cameraRig.style.transformStyle = 'preserve-3d'
   }
 
-  // ── Calculate auto-layout positions ──
-  const defaultPositions = calculateLayout(elements, containerWidth, containerHeight)
+  // Set initial transform state (default to absolute center, no rotation/zoom)
+  gsap.set(cameraRig, { 
+    x: p.pan?.x ?? 0, 
+    y: p.pan?.y ?? 0, 
+    scale: p.zoom ?? 1, 
+    rotateX: p.rotateX ?? 0, 
+    rotateY: p.rotateY ?? 0 
+  })
+
+
 
   // ── Build each element ──
   elements.forEach((el, i) => {
@@ -474,16 +406,12 @@ export function buildTimeline(sceneData, containerEl) {
       const count = el.properties.count ?? 20
       const colors = el.properties.colorRange ?? ['#FFFFFF']
       const sizeRange = el.properties.sizeRange ?? { min: 3, max: 8 }
-      // Resolve base position — explicit .position() is center-relative,
-      // auto-layout positions are already absolute
-      let basePos
-      if (el.properties.position) {
-        basePos = {
-          x: containerWidth / 2 + el.properties.position.x,
-          y: containerHeight / 2 + el.properties.position.y,
-        }
-      } else {
-        basePos = defaultPositions[i] ?? { x: containerWidth / 2, y: containerHeight / 2 }
+      // Resolve base position — explicit .position() is center-relative.
+      // (0, 0) defaults to the dead center of the artboard.
+      const posOffset = el.properties.position || { x: 0, y: 0 }
+      const basePos = {
+        x: containerWidth / 2 + (posOffset.x ?? 0),
+        y: containerHeight / 2 + (posOffset.y ?? 0),
       }
       const baseOpacity = el.properties.opacity ?? 1
       const spread = el.properties.spread ?? 400
@@ -620,15 +548,10 @@ export function buildTimeline(sceneData, containerEl) {
 
     // 2. Position it
     //    Explicit .position(x, y) is center-relative: (0,0) = center of artboard.
-    //    Auto-layout positions from calculateLayout are already absolute.
-    let pos
-    if (el.properties.position) {
-      pos = {
-        x: containerWidth / 2 + el.properties.position.x,
-        y: containerHeight / 2 + el.properties.position.y,
-      }
-    } else {
-      pos = defaultPositions[i]
+    const posOffset = el.properties.position || { x: 0, y: 0 }
+    const pos = {
+      x: containerWidth / 2 + (posOffset.x ?? 0),
+      y: containerHeight / 2 + (posOffset.y ?? 0),
     }
     domNode.style.left = `${pos.x}px`
     domNode.style.top = `${pos.y}px`
@@ -751,6 +674,13 @@ export function buildTimeline(sceneData, containerEl) {
       globalEntranceEndTime = Math.max(globalEntranceEndTime, kfEnd)
     })
   }
+
+  // ── Force Timeline Duration ──
+  // Ensures the GSAP timeline is exactly as long as the scene duration,
+  // even if there are no animations or the animations are very short,
+  // so that the playhead doesn't get stuck before reaching the loop point.
+  const finalDuration = Math.max(globalEntranceEndTime, sceneConfig?.duration ?? 3)
+  tl.set({}, {}, finalDuration)
 
   // ── Build and return the controller ──
   const controller = {

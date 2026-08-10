@@ -10,8 +10,6 @@ function TopNavbar({
   onExport,
   isExporting,
   exportProgress,
-  isDarkMode,
-  onToggleDarkMode,
   showLeftPanel,
   onToggleLeftPanel,
   showRightPanel,
@@ -117,8 +115,8 @@ function TopNavbar({
           alignItems: 'center',
           gap: '4px',
           backgroundColor: theme.bgPanel,
-          padding: '3px 6px',
-          borderRadius: '8px',
+          padding: '4px 6px',
+          borderRadius: '9999px',
           border: `1px solid ${theme.border}`,
         }}
       >
@@ -128,8 +126,8 @@ function TopNavbar({
           style={{
             background: showLeftPanel ? theme.bgSurface : 'transparent',
             border: showLeftPanel ? `1px solid ${theme.border}` : 'none',
-            borderRadius: '6px',
-            padding: '4px 8px',
+            borderRadius: '9999px',
+            padding: '4px 10px',
             color: showLeftPanel ? theme.accentPrimary : theme.textMuted,
             cursor: 'pointer',
             display: 'flex',
@@ -152,8 +150,8 @@ function TopNavbar({
           style={{
             background: showBottomTimeline ? theme.bgSurface : 'transparent',
             border: showBottomTimeline ? `1px solid ${theme.border}` : 'none',
-            borderRadius: '6px',
-            padding: '4px 8px',
+            borderRadius: '9999px',
+            padding: '4px 10px',
             color: showBottomTimeline ? theme.accentPrimary : theme.textMuted,
             cursor: 'pointer',
             display: 'flex',
@@ -176,8 +174,8 @@ function TopNavbar({
           style={{
             background: showRightPanel ? theme.bgSurface : 'transparent',
             border: showRightPanel ? `1px solid ${theme.border}` : 'none',
-            borderRadius: '6px',
-            padding: '4px 8px',
+            borderRadius: '9999px',
+            padding: '4px 10px',
             color: showRightPanel ? theme.accentPrimary : theme.textMuted,
             cursor: 'pointer',
             display: 'flex',
@@ -197,32 +195,6 @@ function TopNavbar({
 
       {/* Right Controls */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        {/* Dark Mode Toggle Button */}
-        <button
-          id="darkmode-toggle-btn"
-          onClick={onToggleDarkMode}
-          title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          style={{
-            background: theme.bgSurface,
-            border: `1px solid ${theme.border}`,
-            borderRadius: '8px',
-            padding: '5px 10px',
-            color: theme.textPrimary,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '12px',
-            fontFamily: '"Plus Jakarta Sans", sans-serif',
-            fontWeight: 600,
-          }}
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: '18px', color: theme.accentPrimary }}>
-            {isDarkMode ? 'light_mode' : 'dark_mode'}
-          </span>
-          <span>{isDarkMode ? 'Light' : 'Dark'}</span>
-        </button>
-
         {/* Export Button (No Emoji) */}
         <button
           id="top-export-btn"

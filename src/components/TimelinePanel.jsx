@@ -10,9 +10,8 @@ function TimelinePanel({ sceneData, theme = LIGHT_THEME }) {
     <section
       id="bottom-timeline"
       style={{
-        height: '210px',
+        height: '100%',
         backgroundColor: theme.bgPanel,
-        borderTop: `1px solid ${theme.border}`,
         display: 'flex',
         flexDirection: 'column',
         flexShrink: 0,
@@ -258,6 +257,7 @@ function TimelinePanel({ sceneData, theme = LIGHT_THEME }) {
                   transform: 'rotate(45deg)',
                   backgroundColor: theme.accentPrimary,
                   border: '1px solid #ffffff',
+                  borderRadius: '2px',
                   boxShadow: `0 0 4px ${theme.accentGlow}`,
                 }}
               />

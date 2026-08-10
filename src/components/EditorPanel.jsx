@@ -17,14 +17,16 @@ scene({ duration: 2.4, background: "#16213E" })
 text("Genie")
   .font("Plus Jakarta Sans", 64)
   .color("#FF6B35")
+  .position(0, -50)
   .animate("fadeUp", { delay: 0.2, duration: 0.9, ease: "expo.out" })
 
 shape("pill")
   .fill("#FF6B35")
   .size(180, 56)
+  .position(0, 50)
   .glow("#FF6B35", 0.5)
-  .animate("scaleIn", { delay: 0.5, duration: 0.7, ease: "back.out(1.7)" })
-  .loop("pulse", { duration: 2 })
+  .animate("scaleIn", { delay: 0.5, duration: 0.8, ease: "back.out(1.7)" })
+  .loop("pulse", { delay: 1.3 })
 
 text("Motion Editor")
   .font("Inter", 18)
@@ -87,7 +89,7 @@ function EditorPanel({ onParseResult, theme }) {
           height="100%"
           defaultLanguage="javascript"
           defaultValue={DEFAULT_CODE}
-          theme="vs-dark"
+          theme={theme.monacoTheme || 'vs'}
           onChange={handleChange}
           onMount={() => {
             // Parse initial default code on mount
@@ -115,8 +117,8 @@ function EditorPanel({ onParseResult, theme }) {
           id="diagnostics-panel"
           style={{
             flexShrink: 0,
-            backgroundColor: '#1e1a18',
-            borderTop: `1px solid ${errorCount > 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.3)'}`,
+            backgroundColor: theme.bgSurface,
+            borderTop: `1px solid ${errorCount > 0 ? 'rgba(186, 26, 26, 0.4)' : 'rgba(254, 106, 52, 0.4)'}`,
             fontFamily: '"JetBrains Mono", monospace',
             fontSize: '12px',
             overflow: 'hidden',
@@ -135,8 +137,8 @@ function EditorPanel({ onParseResult, theme }) {
               background: 'transparent',
               border: 'none',
               cursor: 'pointer',
-              color: '#d3bfa8',
-              fontFamily: '"JetBrains Mono", monospace',
+              color: theme.textSecondary,
+              fontFamily: '"Plus Jakarta Sans", sans-serif',
               fontSize: '11px',
               fontWeight: 600,
               textAlign: 'left',
@@ -232,7 +234,7 @@ function EditorPanel({ onParseResult, theme }) {
                     alignItems: 'flex-start',
                     gap: '8px',
                     padding: '4px 0',
-                    color: '#f87171',
+                    color: '#ba1a1a', // Tactile Modernism error color
                     lineHeight: 1.4,
                   }}
                 >
@@ -255,7 +257,7 @@ function EditorPanel({ onParseResult, theme }) {
                     alignItems: 'flex-start',
                     gap: '8px',
                     padding: '4px 0',
-                    color: '#fbbf24',
+                    color: theme.accentSecondary,
                     lineHeight: 1.4,
                   }}
                 >

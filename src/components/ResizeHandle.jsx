@@ -27,7 +27,7 @@ export function ResizeHandleHorizontal({ onDrag, theme }) {
     <div
       onMouseDown={handleMouseDown}
       style={{
-        width: '6px',
+        width: '12px',
         height: '100%',
         cursor: 'col-resize',
         backgroundColor: 'transparent',
@@ -76,7 +76,7 @@ export function ResizeHandleVertical({ onDrag, theme }) {
     <div
       onMouseDown={handleMouseDown}
       style={{
-        height: '6px',
+        height: '12px',
         width: '100%',
         cursor: 'row-resize',
         backgroundColor: 'transparent',
