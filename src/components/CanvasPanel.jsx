@@ -2,6 +2,7 @@ import { useRef, useEffect, useState, useCallback } from 'react'
 import { buildTimeline } from '../engine/renderer.js'
 import { exportVideo, renderStageToCanvas } from '../engine/exporter.js'
 import { LIGHT_THEME } from '../theme/theme.js'
+import Renderer3D from '../engine/Renderer3D.jsx'
 
 /** Aspect ratio presets */
 const ASPECT_PRESETS = [
@@ -26,7 +27,7 @@ function clamp(val, min, max) {
  * CanvasPanel
  * Independent editing canvas with pan, zoom, dynamic artboard, and floating controls.
  */
-function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
+function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME, engineMode }) {
   const canvasRef = useRef(null)
   const stageRef = useRef(null)
   const controllerRef = useRef(null)
@@ -134,7 +135,7 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
         controllerRef.current = null
       }
     }
-  }, [sceneData, background])
+  }, [sceneData, background, engineMode])
 
   // ── RAF loop ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -147,12 +148,15 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
       if (controllerRef.current && isPlayingRef.current) {
         let t = controllerRef.current.currentTime
         if (t >= durationRef.current) {
+          // Reached the end: stop looping
           if (controllerRef.current.timeline) {
-            controllerRef.current.timeline.restart()
+            controllerRef.current.timeline.pause()
           } else {
-            controllerRef.current.seek(0)
+            controllerRef.current.pause()
           }
-          t = 0
+          t = durationRef.current
+          setIsPlaying(false)
+          isPlayingRef.current = false
         }
         currentTimeRef.current = t
         setCurrentTime(t)
@@ -471,8 +475,19 @@ function CanvasPanel({ sceneData, onAspectChange, theme = LIGHT_THEME }) {
               left: 0,
               width: '100%',
               height: '100%',
+              display: engineMode === '3D' ? 'none' : 'block',
             }}
           />
+
+          {/* 3D Placeholder Overlay */}
+          {engineMode === '3D' && (
+            <div style={{
+              position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
+              zIndex: 10
+            }}>
+              <Renderer3D sceneData={sceneData} background={background} />
+            </div>
+          )}
         </div>
       </div>
 

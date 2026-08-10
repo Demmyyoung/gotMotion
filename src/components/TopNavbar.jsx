@@ -19,6 +19,7 @@ function TopNavbar({
   showNavbar,
   onToggleNavbar,
   theme = LIGHT_THEME,
+  onReturnToWelcome,
 }) {
   // If navbar is collapsed, render a minimal floating trigger button to re-expand it
   if (!showNavbar) {
@@ -84,6 +85,27 @@ function TopNavbar({
     >
       {/* Brand & Workspace Title */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <button
+          onClick={onReturnToWelcome}
+          title="Back to Welcome Screen"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: theme.textSecondary,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 0,
+            transition: 'color 0.2s',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = theme.accentPrimary)}
+          onMouseLeave={(e) => (e.currentTarget.style.color = theme.textSecondary)}
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>
+            arrow_back
+          </span>
+        </button>
         <span
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',

@@ -74,6 +74,9 @@ export const ANIMATION_PRESETS = [
   'bounceIn',
   'typewriter',
   'scatterIn',
+  'rotate3D',
+  'flyIn',
+  'moveTo',
 ]
 
 // ─── Built-in loop presets ───────────────────────────────────────────
@@ -90,6 +93,8 @@ export const LOOP_PRESETS = [
   'rotate',
   'drift',
   'morph',
+  'rotate3D',
+  'orbit',
 ]
 
 // ─── Built-in shape types ────────────────────────────────────────────
@@ -104,6 +109,9 @@ export const SHAPE_TYPES = [
   'ring',
   'blob',
   'grid',
+  'sphere',
+  'cube',
+  'plane',
 ]
 
 // ─── GSAP easing strings the DSL accepts ─────────────────────────────

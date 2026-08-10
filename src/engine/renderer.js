@@ -618,6 +618,10 @@ export function buildTimeline(sceneData, containerEl) {
         const duration = anim.duration ?? preset.defaults.duration
         const ease = anim.ease ?? preset.defaults.ease
 
+        const vars = typeof preset.vars === 'function'
+          ? preset.vars(anim)
+          : { ...preset.vars }
+
         if (preset.method === 'special') {
           if (anim.preset === 'typewriter') {
             const endTime = addTypewriterTween(tl, domNode, anim, preset)
@@ -625,14 +629,14 @@ export function buildTimeline(sceneData, containerEl) {
           }
         } else if (preset.method === 'from') {
           tl.from(domNode, {
-            ...preset.vars,
+            ...vars,
             duration,
             ease,
             immediateRender: true,
           }, delay)
         } else {
           tl.to(domNode, {
-            ...preset.vars,
+            ...vars,
             duration,
             ease,
           }, delay)

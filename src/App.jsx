@@ -1,18 +1,23 @@
 import { useState, useCallback } from 'react'
 import TopNavbar from './components/TopNavbar'
-import EditorPanel from './components/EditorPanel'
+import EditorPanel, { DEFAULT_CODE_2D, DEFAULT_CODE_3D } from './components/EditorPanel'
 import CanvasPanel from './components/CanvasPanel'
 import InspectorPanel from './components/InspectorPanel'
 import TimelinePanel from './components/TimelinePanel'
 import { ResizeHandleHorizontal, ResizeHandleVertical } from './components/ResizeHandle'
 import { exportVideo } from './engine/exporter'
 import { LIGHT_THEME } from './theme/theme'
+import WelcomeScreen from './components/WelcomeScreen'
+import { patchAnimationValue } from './engine/codePatcher'
+import { parse } from './engine/parser'
 
 /**
  * App — Modular, Resizable, Collapsible & Theme-aware Workspace
  */
 function App() {
+  const [engineMode, setEngineMode] = useState(null) // null = Welcome Screen, '2D' or '3D' = Workspace
   const [sceneData, setSceneData] = useState(null)
+  const [code, setCode] = useState(null) // Lifted code state — single source of truth
   const [isExporting, setIsExporting] = useState(false)
   const [exportProgress, setExportProgress] = useState(0)
   const [isDarkMode, setIsDarkMode] = useState(false)
@@ -49,6 +54,23 @@ function App() {
     })
   }, [])
 
+  /**
+   * Called by TimelinePanel when a clip is dragged to a new position.
+   * Patches the source code with the new delay value and re-parses.
+   */
+  const handleTimelineEdit = useCallback((elementIndex, animationIndex, changes) => {
+    if (!code) return
+    const patched = patchAnimationValue(code, elementIndex, animationIndex, changes)
+    if (patched) {
+      setCode(patched)
+      // Re-parse immediately so the canvas and timeline update live
+      const { result } = parse(patched)
+      if (result) {
+        setSceneData(result)
+      }
+    }
+  }, [code])
+
   const handleTopExport = useCallback(async () => {
     const ctrl = window.__motionController
     const stage = document.getElementById('motion-stage')
@@ -66,7 +88,7 @@ function App() {
         background: sceneData?.scene?.background || '#16213E',
         onProgress: (p) => setExportProgress(p),
       })
-      console.log(`🎬 Export complete: ${filename}`)
+      console.log(`Export complete: ${filename}`)
     } catch (err) {
       console.error('Export failed:', err)
       alert(`Export error: ${err.message}`)
@@ -103,7 +125,11 @@ function App() {
         position: 'relative',
       }}
     >
-      {/* Top Navbar */}
+      {engineMode === null ? (
+        <WelcomeScreen theme={theme} onSelectMode={(mode) => setEngineMode(mode)} />
+      ) : (
+        <>
+          {/* Top Navbar */}
       <TopNavbar
         onExport={handleTopExport}
         isExporting={isExporting}
@@ -117,6 +143,7 @@ function App() {
         showNavbar={showNavbar}
         onToggleNavbar={() => setShowNavbar((prev) => !prev)}
         theme={theme}
+        onReturnToWelcome={() => setEngineMode(null)}
       />
 
       {/* Main Workspace (Editor, Canvas, Inspector) */}
@@ -147,7 +174,13 @@ function App() {
                 backgroundColor: theme.bgPanel,
               }}
             >
-              <EditorPanel onParseResult={handleParseResult} theme={theme} />
+              <EditorPanel
+                onParseResult={handleParseResult}
+                theme={theme}
+                engineMode={engineMode}
+                code={code}
+                onCodeChange={setCode}
+              />
             </div>
             <ResizeHandleHorizontal onDrag={handleLeftDrag} theme={theme} />
           </>
@@ -166,7 +199,7 @@ function App() {
             backgroundColor: theme.bgPanel,
           }}
         >
-          <CanvasPanel sceneData={sceneData} onAspectChange={handleAspectChange} theme={theme} />
+          <CanvasPanel sceneData={sceneData} onAspectChange={handleAspectChange} theme={theme} engineMode={engineMode} />
         </div>
 
         {/* Right Panel: Inspector & Layers */}
@@ -203,9 +236,16 @@ function App() {
             overflow: 'hidden',
             backgroundColor: theme.bgPanel,
           }}>
-            <TimelinePanel sceneData={sceneData} theme={theme} />
+            <TimelinePanel
+              sceneData={sceneData}
+              theme={theme}
+              code={code}
+              onTimelineEdit={handleTimelineEdit}
+            />
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   )

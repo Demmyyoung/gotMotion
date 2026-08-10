@@ -107,12 +107,12 @@ function createBuilder(element, warnings) {
       return builder
     },
 
-    /** .position(100, 200) or .position({ x: 100, y: 200 }) */
-    position(xOrObj, y) {
+    /** .position(100, 200, 300) or .position({ x: 100, y: 200, z: 300 }) */
+    position(xOrObj, y, z) {
       if (typeof xOrObj === 'object' && xOrObj !== null) {
-        element.properties.position = { x: xOrObj.x ?? 0, y: xOrObj.y ?? 0 }
+        element.properties.position = { x: xOrObj.x ?? 0, y: xOrObj.y ?? 0, z: xOrObj.z ?? 0 }
       } else {
-        element.properties.position = { x: xOrObj ?? 0, y: y ?? 0 }
+        element.properties.position = { x: xOrObj ?? 0, y: y ?? 0, z: z ?? 0 }
       }
       return builder
     },
@@ -165,6 +165,12 @@ function createBuilder(element, warnings) {
     /** .stroke("#000", 2) — border */
     stroke(color, width) {
       element.properties.stroke = { color, width: width ?? 1 }
+      return builder
+    },
+
+    /** .material("wireframe", { color: "#FF6B35" }) — 3D material */
+    material(type, options) {
+      element.properties.material = { type: type ?? 'standard', ...options }
       return builder
     },
 

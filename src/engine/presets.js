@@ -118,6 +118,13 @@ export const ENTRANCE_PRESETS = {
     method: 'special',
     defaults: { duration: 1.5, ease: 'power3.out' },
   },
+
+  // ── Move (dynamic to) ──────────────────────────────────────
+  moveTo: {
+    method: 'to',
+    vars: (anim) => ({ x: anim.x, y: anim.y }),
+    defaults: { duration: 1, ease: 'power3.inOut' },
+  },
 }
 
 // ─── Loop Animation Presets ──────────────────────────────────────────

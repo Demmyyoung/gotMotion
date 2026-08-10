@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import { parse } from '../engine/parser.js'
 
@@ -7,9 +7,13 @@ import { parse } from '../engine/parser.js'
  * Left panel — hosts the Monaco code editor in JavaScript mode.
  * On every content change (debounced 150ms), it runs the DSL parser,
  * displays errors/warnings in-app, and notifies parent via onParseResult.
+ *
+ * Supports both controlled (code + onCodeChange props) and uncontrolled modes.
+ * When controlled, external code changes (e.g. from the timeline) are pushed
+ * into Monaco without losing cursor position.
  */
 
-const DEFAULT_CODE = `// ─── Motion Editor DSL ───────────────────────
+export const DEFAULT_CODE_2D = `// ─── Motion Editor DSL ───────────────────────
 // Describe your scene below.
 
 scene({ duration: 2.4, background: "#16213E" })
@@ -38,10 +42,50 @@ camera()
   .animate("zoom", { to: 1.08, delay: 0.3, duration: 2, ease: "power2.inOut" })
 `
 
-function EditorPanel({ onParseResult, theme }) {
+export const DEFAULT_CODE_3D = `// ─── 3D Cinematic DSL ────────────────────────
+// 3D Engine Coming Soon! 
+// This is a placeholder for the future WebGL syntax.
+
+scene({ duration: 5, background: "#000000" })
+
+// A 3D Primitive
+shape("sphere")
+  .material("wireframe", { color: "#FF6B35" })
+  .position(0, 0, 0)
+  .animate("rotate3D", { delay: 0, duration: 5, ease: "linear", loop: true })
+
+// 3D Typography
+text("Web GL")
+  .font("Inter", 32)
+  .color("#FFFFFF")
+  .position(0, 100, -50)
+  .animate("flyIn", { delay: 0.5, duration: 1.5 })
+
+// Cinematic Camera
+camera()
+  .position(0, 0, 500)
+  .animate("orbit", { target: [0,0,0], duration: 5 })
+`
+
+function EditorPanel({ onParseResult, theme, engineMode, code, onCodeChange }) {
   const debounceRef = useRef(null)
+  const editorRef = useRef(null)
+  const isExternalUpdate = useRef(false)
   const [diagnostics, setDiagnostics] = useState({ errors: [], warnings: [] })
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false)
+
+  const initialCode = engineMode === '3D' ? DEFAULT_CODE_3D : DEFAULT_CODE_2D
+
+  // When the parent pushes a new `code` prop (e.g. from timeline drag),
+  // update Monaco's model without triggering a parse loop.
+  useEffect(() => {
+    if (!editorRef.current || !code) return
+    const currentValue = editorRef.current.getValue()
+    if (code !== currentValue) {
+      isExternalUpdate.current = true
+      editorRef.current.setValue(code)
+    }
+  }, [code])
 
   /**
    * Called by Monaco every time the editor content changes.
@@ -49,6 +93,17 @@ function EditorPanel({ onParseResult, theme }) {
    */
   const handleChange = useCallback(
     (value) => {
+      // If this change was triggered by an external setValue, skip the loop
+      if (isExternalUpdate.current) {
+        isExternalUpdate.current = false
+        return
+      }
+
+      // Notify parent of the new code string
+      if (onCodeChange) {
+        onCodeChange(value)
+      }
+
       clearTimeout(debounceRef.current)
       debounceRef.current = setTimeout(() => {
         const { result, errors, warnings } = parse(value)
@@ -58,9 +113,9 @@ function EditorPanel({ onParseResult, theme }) {
 
         // Also keep console output for devs
         if (errors.length > 0 || warnings.length > 0) {
-          console.group('%c🎬 Motion Editor — Parse Diagnostics', 'color: #FF6B35; font-weight: bold')
-          errors.forEach((e) => console.error('❌', e))
-          warnings.forEach((w) => console.warn('⚠️', w))
+          console.group('%c Motion Editor — Parse Diagnostics', 'color: #FF6B35; font-weight: bold')
+          errors.forEach((e) => console.error('[ERROR]', e))
+          warnings.forEach((w) => console.warn('[WARN]', w))
           console.groupEnd()
         }
 
@@ -74,7 +129,7 @@ function EditorPanel({ onParseResult, theme }) {
         }
       }, 150)
     },
-    [onParseResult]
+    [onParseResult, onCodeChange]
   )
 
   const hasIssues = diagnostics.errors.length > 0 || diagnostics.warnings.length > 0
@@ -88,13 +143,18 @@ function EditorPanel({ onParseResult, theme }) {
         <Editor
           height="100%"
           defaultLanguage="javascript"
-          defaultValue={DEFAULT_CODE}
+          defaultValue={code || initialCode}
           theme={theme.monacoTheme || 'vs'}
           onChange={handleChange}
-          onMount={() => {
+          onMount={(editor) => {
+            editorRef.current = editor
             // Parse initial default code on mount
-            const { result, errors, warnings } = parse(DEFAULT_CODE)
+            const initCode = code || initialCode
+            const { result, errors, warnings } = parse(initCode)
             setDiagnostics({ errors, warnings })
+            if (onCodeChange && !code) {
+              onCodeChange(initCode)
+            }
             if (onParseResult) {
               onParseResult(result)
             }
